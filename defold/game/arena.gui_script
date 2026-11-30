@@ -65,11 +65,11 @@ local function remember(self,n)
     return n
 end
 
-local function control(self,x,y,w,h,name,action,primary)
+local function control(self,x,y,w,h,name,action,primary,cue)
     local hit=remember(self,primary and skin(x,y,w,h,"ui_primary") or box(x,y,w,h,PANEL))
     if not primary then remember(self,box(x,y+h*0.5-2,w-8,2,vmath.vector4(0.44,0.34,0.22,1))) end
     if name~="" then remember(self,label(x,y,name,17,primary and INK or WHITE)) end
-    self.buttons[#self.buttons+1]={hit=hit,action=action}
+    self.buttons[#self.buttons+1]={hit=hit,action=action,cue=cue or (primary and "confirm" or "ui")}
     return hit
 end
 
@@ -387,13 +387,13 @@ show_hangar=function(self)
     if can_start then
         local launch=remember(self,skin(CX,102,386,59,"ui_primary"))
         remember(self,label(CX,102,"НАЧАТЬ ВЫЛАЗКУ",22,INK))
-        self.buttons[#self.buttons+1]={hit=launch,action=function()
+        self.buttons[#self.buttons+1]={hit=launch,cue="confirm",action=function()
             if self.profile.tutorial_seen then start(self)
             else show_intro(self,1,start) end
         end}
     end
-    control(self,119,44,184,39,"Как играть",function() show_intro(self,1) end)
-    control(self,313,44,184,39,"Настройки звука",function() show_sound_settings(self) end)
+    control(self,119,44,184,39,"Как играть",function() show_intro(self,1) end,false,"panel_open")
+    control(self,313,44,184,39,"Настройки звука",function() show_sound_settings(self) end,false,"panel_open")
 end
 
 show_intro=function(self,page,done)
@@ -424,7 +424,7 @@ show_intro=function(self,page,done)
     end,true)
     if page<3 then control(self,CX,159,320,38,"Пропустить",function()
         finish_intro()
-    end) end
+    end,false,"panel_close") end
 end
 
 start=function(self)
@@ -477,9 +477,9 @@ show_level=function(self)
         local theme=is_artifact and "teal" or "gold"
         local y=449-(i-1)*95
         local card=menu_image(self,CX,y,330,89,is_artifact and "upgrade_artifact" or "upgrade_weapon")
-        self.buttons[#self.buttons+1]={hit=card,action=function()
+        self.buttons[#self.buttons+1]={hit=card,cue=false,action=function()
             if run.choose(s,item,self.banish) then
-                if self.banish then self.banish=false;show_level(self)
+                if self.banish then audio.play(self.audio,"panel_close");self.banish=false;show_level(self)
                 else clear_menu(self);self.mode="run" end
             end
         end}
@@ -521,6 +521,7 @@ local REEL_PITCH, REEL_WINNER = 61, 17
 local function show_chest(self)
     clear_menu(self)
     self.mode,self.drag="chest",nil
+    audio.play(self.audio,"chest_found")
     local reward=self.run.chest_reward
     local scene={reward=reward, elapsed=0, items={}, slots={}, frame=0}
     self.chest_scene=scene
@@ -538,7 +539,7 @@ local function show_chest(self)
     end
     local hit=menu_image(self,CX,191,156,40,"upgrade_button")
     local caption=remember(self,label(CX,191,"Открыть",16,WHITE,"upgrade_title"))
-    self.buttons[1]={hit=hit,action=function()
+    self.buttons[1]={hit=hit,cue=false,action=function()
         if not scene.open then
             scene.open=true
             audio.play(self.audio,"latch")
@@ -548,7 +549,7 @@ local function show_chest(self)
         elseif scene.revealed and run.claim_chest(self.run) then
             self.remainder=0
             if self.run.mode=="level" then audio.play(self.audio,"level");show_level(self)
-            else clear_menu(self);self.mode="run" end
+            else audio.play(self.audio,"confirm");clear_menu(self);self.mode="run" end
         end
     end}
     scene.claim={hit=hit,caption=caption,action=self.buttons[1]}
@@ -646,12 +647,12 @@ show_pause=function(self)
     remember(self,box(CX,HEIGHT/2,WIDTH,HEIGHT,vmath.vector4(0.02,0.02,0.03,0.50)))
     remember(self,skin(CX,CY,390,440,"ui_panel"))
     remember(self,label(CX,526,"Пауза",26,GOLD))
-    control(self,CX,455,320,52,"Продолжить",function() clear_menu(self);self.mode="run" end,true)
-    control(self,CX,389,320,48,"Снаряжение",function() show_build(self) end)
+    control(self,CX,455,320,52,"Продолжить",function() clear_menu(self);self.mode="run" end,true,"panel_close")
+    control(self,CX,389,320,48,"Снаряжение",function() show_build(self) end,false,"panel_open")
     control(self,CX,326,320,48,self.diagnostics and "Диагностика: вкл" or "Диагностика: выкл",function()
         self.diagnostics=not self.diagnostics;show_pause(self)
     end)
-    control(self,CX,267,320,48,"Настройки звука",function() show_sound_settings(self) end)
+    control(self,CX,267,320,48,"Настройки звука",function() show_sound_settings(self) end,false,"panel_open")
     if self.diagnostics then
         local p=self.perf
         remember(self,label(CX,223,string.format("FPS %d · минимум %d",p.fps,p.lowest==math.huge and 0 or p.lowest),12,TEAL))
@@ -710,7 +711,7 @@ show_sound_settings=function(self)
     end)
     control(self,CX,192,304,50,"Назад",function()
         if self.run then show_pause(self) else show_hangar(self) end
-    end,true)
+    end,true,"panel_close")
 end
 
 show_build=function(self,selected)
@@ -750,7 +751,7 @@ show_build=function(self,selected)
     local description,pair=item_info(current)
     remember(self,label(CX,246,description,12,WHITE))
     remember(self,label(CX,214,pair,11,TEAL))
-    control(self,CX,124,300,52,"Назад к паузе",function() show_pause(self) end,true)
+    control(self,CX,124,300,52,"Назад к паузе",function() show_pause(self) end,true,"panel_close")
 end
 
 local function clock(t)
@@ -1888,10 +1889,18 @@ function on_input(self,id,action)
         return true
     end
     if id==PAUSE and action.pressed then
-        if self.mode=="run" then show_pause(self)
-        elseif self.mode=="pause" then clear_menu(self);self.mode="run" end
-        if self.mode=="build" then show_pause(self) end
-        if self.mode=="sound_settings" then
+        if self.mode=="run" then
+            audio.play(self.audio,"panel_open")
+            show_pause(self)
+        elseif self.mode=="pause" then
+            audio.play(self.audio,"panel_close")
+            clear_menu(self)
+            self.mode="run"
+        elseif self.mode=="build" then
+            audio.play(self.audio,"panel_close")
+            show_pause(self)
+        elseif self.mode=="sound_settings" then
+            audio.play(self.audio,"panel_close")
             if self.run then show_pause(self) else show_hangar(self) end
         end
         return true
@@ -1902,13 +1911,13 @@ function on_input(self,id,action)
     if not action.pressed then return end
     for _, entry in ipairs(self.buttons) do
         if gui.pick_node(entry.hit,action.x,action.y) then
-            audio.play(self.audio,"ui")
+            if entry.cue~=false then audio.play(self.audio,entry.cue or "ui") end
             entry.action()
             return true
         end
     end
     if self.mode=="run" then
-        if gui.pick_node(self.pause_hit,action.x,action.y) then audio.play(self.audio,"ui");show_pause(self)
+        if gui.pick_node(self.pause_hit,action.x,action.y) then audio.play(self.audio,"panel_open");show_pause(self)
         else self.drag={ox=action.x,oy=action.y,x=action.x,y=action.y} end
         return true
     end

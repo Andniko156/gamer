@@ -7,15 +7,29 @@ local events={}
 state.on_sound=function(_,kind,id)
     events[#events+1]={kind,id}
 end
-state.loot={{kind="xp",xp=1,x=state.x,y=state.y}}
+state.loot={{kind="xp",xp=1,x=state.x,y=state.y},{kind="xp",xp=2,x=state.x,y=state.y}}
 run.step(state,1/60,0,0)
-assert(state.xp==1 and #events==0,"picking up experience must be silent")
+assert(state.xp==3 and #events==1 and events[1][1]=="xp" and events[1][2]==3,
+    "crystals collected in one step must emit a single XP cue for the whole batch")
 
+events={}
 state.hazards={{kind="shock",x=state.x,y=state.y,radius=15,at=state.time,damage=1,duration=.3}}
 run.step(state,1/60,0,0)
 assert(#events==2 and events[1][1]=="impact" and events[2][1]=="hurt")
 run.step(state,1/60,0,0)
 assert(#events==2,"an active hazard must emit one impact")
+
+state.mode,state.options="level",{9,18}
+assert(not run.choose(state,2,false) and #events==2)
+assert(run.choose(state,9,false) and state.artifact[1]==1 and events[3][1]=="artifact")
+state.loot={{kind="heal",x=state.x,y=state.y}}
+run.step(state,1/60,0,0)
+assert(events[4][1]=="repair")
+for kind,cue in ipairs({"repair","magnet","chill"}) do
+    state.crates={{kind=kind,x=state.x,y=state.y,expires=state.time+10}}
+    run.step(state,1/60,0,0)
+    assert(#state.crates==0 and events[#events][1]==cue)
+end
 
 local plays,gains,stops,groups={},{},{},{}
 sound={
@@ -53,4 +67,21 @@ audio.apply_settings(restored)
 assert(math.abs(groups.master-.49)<1e-9 and saved.muted)
 local malformed=audio.new({master=-1,effects=999,ambience="bad"})
 assert(malformed.settings.master==0 and malformed.settings.effects==100 and malformed.settings.ambience==100)
-print("Audio: silent XP, one hazard onset, ambience crossfade, spatial warning, disk rate limit focus, saved levels and mute passed")
+
+plays={}
+local pickup_mix=audio.new()
+audio.update(pickup_mix,.2,"run",state.arena)
+local arena_url=plays[1][1]
+audio.battle(pickup_mix,state,"xp",1)
+audio.battle(pickup_mix,state,"xp",9)
+assert(#plays==2 and plays[2][1]=="/audio#xp")
+audio.update(pickup_mix,.15,"run",state.arena)
+audio.battle(pickup_mix,state,"xp",9)
+assert(plays[3][1]=="/audio#xp" and plays[3][2].gain>plays[2][2].gain)
+local arena_gain=gains[arena_url]
+audio.update(pickup_mix,.3,"pause",state.arena)
+assert(#plays==3 and gains[arena_url]<arena_gain and gains[arena_url]>0)
+audio.update(pickup_mix,.5,"run",state.arena)
+assert(#plays==3 and gains[arena_url]>arena_gain,"resuming must keep the same loop")
+
+print("Audio: loot and hazard cues, XP and weapon rate limits, ambience crossfade and pause, spatial warning, saved levels and mute passed")

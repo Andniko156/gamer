@@ -3,17 +3,21 @@ local weapons={"rivet","coil","flame","steam","disk","rail","pendulum","acid"}
 local arenas={"dock","alley","express","bastion"}
 local bosses={"boss_dock","boss_alley","boss_train","boss_bastion"}
 local cues={
-    ui={.23,.055}, latch={.58,.16}, gate={.46,.1}, shut={.47,.1},
-    reel={.31,.055}, reel_stop={.5,.1}, level={.72,.24}, reward={.69,.22},
-    evolution={.76,.22}, victory={.72,.3}, defeat={.65,.3},
+    ui={.30,.055}, confirm={.41,.08}, panel_open={.36,.10}, panel_close={.33,.10},
+    xp={.23,.14}, artifact={.57,.14}, repair={.53,.20}, magnet={.52,.20}, chill={.51,.20},
+    chest_found={.58,.18}, latch={.53,.16}, gate={.52,.1}, shut={.47,.1},
+    reel={.26,.055}, reel_stop={.48,.1}, level={.62,.24}, reward={.62,.22},
+    evolution={.68,.22}, victory={.68,.3}, defeat={.61,.3},
     rivet={.36,.14}, coil={.43,.18}, flame={.43,.22}, steam={.45,.22},
     disk={.35,.18}, rail={.54,.25}, pendulum={.48,.25}, acid={.41,.23},
     hurt={.81,.24}, coupling={.44,.42},
     boss_warn={.78,.7,"area_warn"}, dash_warn={.63,.50}, area_warn={.64,.55}, vent_warn={.58,.85},
-    impact={.44,.08}, boss_impact={.69,.07,"impact"}, vent_burst={.53,.55,"steam"},
+    impact={.44,.08}, boss_impact={.69,.07,"impact"}, vent_burst={.53,.55},
     boss_dock={.78,1}, boss_alley={.78,1}, boss_train={.82,1}, boss_bastion={.81,1},
 }
-local ambients={night=.21,factory=.31,interior=.30,hangar=.19,dock=.23,alley=.22,express=.24,bastion=.23}
+local ambients={night=.26,factory=.33,interior=.31,hangar=.29,dock=.32,alley=.33,express=.30,bastion=.31}
+local accents={level=true,reward=true,evolution=true,chest_found=true,victory=true,defeat=true,
+    boss_dock=true,boss_alley=true,boss_train=true,boss_bastion=true}
 local url={}
 for name in pairs(cues) do url[name]="/audio#"..name end
 for name in pairs(ambients) do url[name]="/audio#"..name end
@@ -46,11 +50,16 @@ function M.play(mix,name,pan,gain,speed)
     mix.next[name]=mix.clock+def[2]
     local volume=def[1]*(gain or 1)
     sound.play(url[def[3] or name],{gain=volume,pan=pan or 0,speed=speed or 1})
-    if volume>=.52 then mix.duck_until=mix.clock+.55 end
+    if accents[name] or volume>=.52 then mix.duck_until=mix.clock+.55 end
 end
 
 function M.battle(mix,state,kind,value,x,y)
     if kind=="boss" then M.play(mix,bosses[state.arena]);return end
+    if kind=="xp" then
+        local weight=math.min(1,math.max(0,value-1)/7)
+        M.play(mix,"xp",0,.80+.30*weight,1+.06*math.sin(mix.clock*13)-.06*weight)
+        return
+    end
     if kind=="weapon" then
         M.play(mix,weapons[value],0,state.evolved[value] and 1.12 or 1,
             (state.evolved[value] and .90 or 1)+.055*math.sin(mix.clock*17))

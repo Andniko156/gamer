@@ -1,0 +1,4 @@
+sound: "/audio/vent_burst.wav"
+looping: 0
+group: "effects"
+gain: 1.0

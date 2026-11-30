@@ -441,6 +441,7 @@ local function field_crates(s,dt)
             if c.kind==1 then
                 s.hp=min(s.max_hp,s.hp+s.max_hp*0.22)
                 s.notice="Ремкомплект · +22% здоровья"
+                cue(s,"repair")
             elseif c.kind==2 then
                 for _,l in ipairs(s.loot) do
                     if l.kind=="xp" then
@@ -449,9 +450,11 @@ local function field_crates(s,dt)
                     end
                 end
                 s.notice="Электромагнит · опыт рядом"
+                cue(s,"magnet")
             else
                 s.frozen_until=s.time+3.5
                 s.notice="Холодный пар · враги замедлены"
+                cue(s,"chill")
             end
             s.notice_until=s.time+3
             table.remove(s.crates,i)
@@ -1112,6 +1115,7 @@ function M.choose(s,id,banish)
             else
                 upgrade(s,id)
                 s.mode="run"
+                cue(s,id<=8 and "confirm" or id<=17 and "artifact" or "repair")
             end
             return true
         end
@@ -1200,14 +1204,18 @@ function M.step(s,dt,mx,my)
     enemy_attacks(s,dt)
     local magnet=61+s.artifact[6]*16+(s.hero==1 and 18 or 0)+(s.doctrine==1 and 16 or 0)
     local magnet_squared=magnet*magnet
-    local chest
+    local chest,collected_xp=nil,0
     for i=#s.loot,1,-1 do
         local l=s.loot[i]
         local dx,dy=s.x-l.x,s.y-l.y
         local squared=dx*dx+dy*dy
         if squared<(l.kind=="chest" and 529 or 169) and s.hp>0 and (l.kind~="chest" or not chest) then
-            if l.kind=="xp" then s.xp=s.xp+l.xp
-            elseif l.kind=="heal" then s.hp=min(s.max_hp,s.hp+s.max_hp*0.24)
+            if l.kind=="xp" then
+                s.xp=s.xp+l.xp
+                collected_xp=collected_xp+l.xp
+            elseif l.kind=="heal" then
+                s.hp=min(s.max_hp,s.hp+s.max_hp*0.24)
+                cue(s,"repair")
             else chest=l end
             table.remove(s.loot,i)
         elseif l.kind=="xp" and squared<magnet_squared then
@@ -1217,6 +1225,7 @@ function M.step(s,dt,mx,my)
             else l.x,l.y=l.x+dx*pull,l.y+dy*pull end
         end
     end
+    if collected_xp>0 then cue(s,"xp",collected_xp) end
     for i=#s.effects,1,-1 do
         local e=s.effects[i]
         if e.delay and e.delay>0 then

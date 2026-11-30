@@ -17,6 +17,12 @@ components {
   rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
 }
 components {
+  id: "artifact"
+  component: "/audio/artifact.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
   id: "bastion"
   component: "/audio/bastion.sound"
   position { x: 0.0 y: 0.0 z: 0.0 }
@@ -47,8 +53,26 @@ components {
   rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
 }
 components {
+  id: "chest_found"
+  component: "/audio/chest_found.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
+  id: "chill"
+  component: "/audio/chill.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
   id: "coil"
   component: "/audio/coil.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
+  id: "confirm"
+  component: "/audio/confirm.sound"
   position { x: 0.0 y: 0.0 z: 0.0 }
   rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
 }
@@ -149,8 +173,26 @@ components {
   rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
 }
 components {
+  id: "magnet"
+  component: "/audio/magnet.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
   id: "night"
   component: "/audio/night.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
+  id: "panel_close"
+  component: "/audio/panel_close.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
+  id: "panel_open"
+  component: "/audio/panel_open.sound"
   position { x: 0.0 y: 0.0 z: 0.0 }
   rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
 }
@@ -175,6 +217,12 @@ components {
 components {
   id: "reel_stop"
   component: "/audio/reel_stop.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
+  id: "repair"
+  component: "/audio/repair.sound"
   position { x: 0.0 y: 0.0 z: 0.0 }
   rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
 }
@@ -209,6 +257,12 @@ components {
   rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
 }
 components {
+  id: "vent_burst"
+  component: "/audio/vent_burst.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
   id: "vent_warn"
   component: "/audio/vent_warn.sound"
   position { x: 0.0 y: 0.0 z: 0.0 }
@@ -217,6 +271,12 @@ components {
 components {
   id: "victory"
   component: "/audio/victory.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
+  id: "xp"
+  component: "/audio/xp.sound"
   position { x: 0.0 y: 0.0 z: 0.0 }
   rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
 }
