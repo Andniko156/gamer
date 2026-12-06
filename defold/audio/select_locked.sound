@@ -1,0 +1,4 @@
+sound: "/audio/select_locked.wav"
+looping: 0
+group: "effects"
+gain: 1.0

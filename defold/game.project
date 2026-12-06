@@ -24,7 +24,7 @@ default_texture_mag_filter = nearest
 max_count = 2
 
 [sound]
-max_component_count = 48
+max_component_count = 56
 
 
 [android]

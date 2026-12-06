@@ -9,6 +9,8 @@ import wave
 import numpy as np
 from scipy.signal import butter, sosfilt
 
+from make_ui_audio import render_interface
+
 OUT = Path(__file__).resolve().parents[1] / "audio"
 RATE = 44100
 TAU = 2 * np.pi
@@ -94,17 +96,8 @@ def render_cue(name, seconds, taps=(), notes=(), texture=None):
 
 
 def render_effects():
-    render_cue("ui", .085, taps=((0, 515, 1, .012), (.023, 330, .30, .008)))
-    render_cue("confirm", .20, taps=((0, 310, .92, .023), (.042, 414, .55, .034)),
-               notes=((.050, 622, .30, .048),))
-    render_cue("panel_open", .22, taps=((.062, 340, .49, .035),),
-               texture=lambda t, r: 2.4 * air(t, r, 420, 2050, .019, .048))
-    render_cue("panel_close", .18, taps=((.044, 230, .67, .025), (.060, 390, .17, .020)),
-               texture=lambda t, r: 1.4 * air(t, r, 310, 1500, .011, .029))
     render_cue("xp", .126, notes=((0, 930, 1, .026), (.017, 1244.5, .42, .031)),
                taps=((0, 569, .24, .009),))
-    render_cue("artifact", .51, taps=((0, 233, .71, .046),),
-               notes=((.041, 466, .64, .093), (.096, 698.5, .49, .115), (.159, 932, .18, .105)))
     render_cue("repair", .37, taps=((0, 361, .42, .019), (.033, 276, .59, .029)),
                notes=((.081, 392, .35, .085), (.143, 587.3, .38, .084)),
                texture=lambda t, r: .75 * air(t, r, 550, 2300, .024, .080))
@@ -113,12 +106,8 @@ def render_effects():
                + .55 * air(t, r, 490, 2700, .029, .12))
     render_cue("chill", .59, notes=((.072, 558, .29, .07), (.17, 372, .36, .10)),
                texture=lambda t, r: 1.4 * air(t, r, 490, 2550, .052, .16))
-    render_cue("chest_found", .48, taps=((0, 189, .79, .071), (.048, 302, .44, .048)),
-               notes=((.085, 415.3, .48, .094), (.177, 554.4, .35, .10)))
     render_cue("latch", .29, taps=((0, 345, .68, .021), (.037, 501, .59, .026), (.098, 228, .91, .062)),
                texture=lambda t, r: .9 * air(t, r, 640, 4200, .009, .073))
-    render_cue("reel", .071, taps=((0, 627, 1, .010), (.017, 425, .24, .009)))
-    render_cue("reel_stop", .20, taps=((0, 241, 1, .048), (.031, 385, .63, .031)))
     render_cue("gate", 1.42, taps=((.070, 182, .35, .081), (.351, 215, .29, .060), (.88, 162, .30, .073)),
                texture=lambda t, r: (.44 * sweep(t, 105, 71, 1.42) + 1.9 * noise(t, r, 145, 1620))
                * np.sin(np.pi * t / 1.42)**1.4 * (.65 + .35 * np.sin(TAU * 17 * t)**2))
@@ -136,21 +125,6 @@ def render_effects():
                + .30 * sweep(t, 563, 1036, .92) * envelope(t, .12, .31))
     render_cue("vent_burst", .66, taps=((0, 174, .75, .049),),
                texture=lambda t, r: 2.4 * air(t, r, 430, 3900, .022, .18))
-
-    # The same rising fourth recurs in workshop confirmations and rewards.
-    motifs = {
-        "level": (.68, 207.7, ((.06, 1, 1), (.15, 4/3, .68), (.27, 2, .66))),
-        "reward": (.73, 233.1, ((.04, 1, .9), (.13, 3/2, .76), (.24, 2, .64))),
-        "evolution": (1.24, 207.7, ((.03, 1, .82), (.12, 4/3, .66), (.25, 3/2, .73),
-                                   (.40, 2, .66), (.54, 8/3, .43))),
-        "victory": (1.48, 207.7, ((.07, 1, .84), (.24, 4/3, .63), (.39, 3/2, .73),
-                                 (.59, 2, .76), (.60, 3, .30))),
-        "defeat": (1.04, 207.7, ((.06, 3/2, .82), (.24, 4/3, .67), (.43, 1, .69))),
-    }
-    for name, (seconds, root, phrase) in motifs.items():
-        render_cue(name, seconds, taps=((0, root, .58, .085),),
-                   notes=tuple((offset, root * ratio * 2, gain, .11 + offset * .19)
-                               for offset, ratio, gain in phrase))
 
     for name, root, rhythm in (
         ("boss_dock", 137, ((0, 1), (.33, .68), (.53, 1.12))),
@@ -253,5 +227,6 @@ def write_components():
 
 if __name__ == "__main__":
     render_effects()
+    CUES.update(dict.fromkeys(render_interface(OUT), False))
     render_worlds()
     write_components()

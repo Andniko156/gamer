@@ -1115,7 +1115,7 @@ function M.choose(s,id,banish)
             else
                 upgrade(s,id)
                 s.mode="run"
-                cue(s,id<=8 and "confirm" or id<=17 and "artifact" or "repair")
+                cue(s,id>8 and id<=17 and "artifact" or "confirm")
             end
             return true
         end

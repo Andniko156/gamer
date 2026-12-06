@@ -17,6 +17,12 @@ components {
   rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
 }
 components {
+  id: "arena_select"
+  component: "/audio/arena_select.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
   id: "artifact"
   component: "/audio/artifact.sound"
   position { x: 0.0 y: 0.0 z: 0.0 }
@@ -53,8 +59,20 @@ components {
   rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
 }
 components {
+  id: "cards_shuffle"
+  component: "/audio/cards_shuffle.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
   id: "chest_found"
   component: "/audio/chest_found.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
+  id: "chest_open"
+  component: "/audio/chest_open.sound"
   position { x: 0.0 y: 0.0 z: 0.0 }
   rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
 }
@@ -139,6 +157,12 @@ components {
 components {
   id: "hangar"
   component: "/audio/hangar.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
+  id: "hero_select"
+  component: "/audio/hero_select.sound"
   position { x: 0.0 y: 0.0 z: 0.0 }
   rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
 }
@@ -235,6 +259,12 @@ components {
 components {
   id: "rivet"
   component: "/audio/rivet.sound"
+  position { x: 0.0 y: 0.0 z: 0.0 }
+  rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+}
+components {
+  id: "select_locked"
+  component: "/audio/select_locked.sound"
   position { x: 0.0 y: 0.0 z: 0.0 }
   rotation { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
 }

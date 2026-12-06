@@ -22,9 +22,11 @@ assert(#events==2,"an active hazard must emit one impact")
 state.mode,state.options="level",{9,18}
 assert(not run.choose(state,2,false) and #events==2)
 assert(run.choose(state,9,false) and state.artifact[1]==1 and events[3][1]=="artifact")
+state.mode,state.options="level",{18}
+assert(run.choose(state,18,false) and events[4][1]=="confirm")
 state.loot={{kind="heal",x=state.x,y=state.y}}
 run.step(state,1/60,0,0)
-assert(events[4][1]=="repair")
+assert(events[5][1]=="repair")
 for kind,cue in ipairs({"repair","magnet","chill"}) do
     state.crates={{kind=kind,x=state.x,y=state.y,expires=state.time+10}}
     run.step(state,1/60,0,0)
@@ -84,4 +86,19 @@ assert(#plays==3 and gains[arena_url]<arena_gain and gains[arena_url]>0)
 audio.update(pickup_mix,.5,"run",state.arena)
 assert(#plays==3 and gains[arena_url]>arena_gain,"resuming must keep the same loop")
 
-print("Audio: loot and hazard cues, XP and weapon rate limits, ambience crossfade and pause, spatial warning, saved levels and mute passed")
+plays={}
+local interface=audio.new()
+audio.play(interface,"hero_select")
+audio.play(interface,"arena_select")
+audio.play(interface,"level")
+assert(#plays==2 and plays[1][1]=="/audio#hero_select" and plays[2][1]=="/audio#level",
+    "rapid selectors share a cooldown without suppressing a modal")
+audio.update(interface,.08,"ended",state.arena)
+audio.play(interface,"arena_select")
+assert(plays[3][1]=="/audio#arena_select" and math.abs(plays[3][2].speed-1)<.03)
+assert(plays[1][2].speed~=plays[3][2].speed and not interface.duck_until)
+interface.settings.muted=true
+audio.play(interface,"chest_open")
+assert(#plays==3)
+
+print("Audio: loot, hazards, rate limits, interface and modals, ambience crossfade and pause, spatial warning, saved levels and mute passed")

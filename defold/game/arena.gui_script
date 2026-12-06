@@ -69,7 +69,8 @@ local function control(self,x,y,w,h,name,action,primary,cue)
     local hit=remember(self,primary and skin(x,y,w,h,"ui_primary") or box(x,y,w,h,PANEL))
     if not primary then remember(self,box(x,y+h*0.5-2,w-8,2,vmath.vector4(0.44,0.34,0.22,1))) end
     if name~="" then remember(self,label(x,y,name,17,primary and INK or WHITE)) end
-    self.buttons[#self.buttons+1]={hit=hit,action=action,cue=cue or (primary and "confirm" or "ui")}
+    if cue==nil then cue=primary and "confirm" or "ui" end
+    self.buttons[#self.buttons+1]={hit=hit,action=action,cue=cue}
     return hit
 end
 
@@ -77,9 +78,9 @@ local function menu_image(self,x,y,w,h,id)
     return remember(self,image_node(x,y,w,h,"menu_art",id))
 end
 
-local function menu_plate(self,x,y,w,h,id,action)
+local function menu_plate(self,x,y,w,h,id,action,cue)
     local n=remember(self,skin(x,y,w,h,id,"menu_art"))
-    if action then self.buttons[#self.buttons+1]={hit=n,action=action} end
+    if action then self.buttons[#self.buttons+1]={hit=n,action=action,cue=cue} end
     return n
 end
 
@@ -204,8 +205,8 @@ local function show_hangar_fx(self)
     update_hangar_fx(self,0)
 end
 
-local function hangar_selector(self,y,icon,caption,value,note,action)
-    menu_plate(self,CX,y,386,58,"plate_gold",action)
+local function hangar_selector(self,y,icon,caption,value,note,action,cue)
+    menu_plate(self,CX,y,386,58,"plate_gold",action,cue)
     menu_image(self,65,y,62,40,icon)
     remember(self,box(105,y,1,40,GOLD))
     left_label(self,119,y+16,caption,12,GOLD)
@@ -362,10 +363,15 @@ show_hangar=function(self)
         local index=i
         local x=64+(i-1)*76
         local available=allowed(self,index)
-        menu_plate(self,x,381,64,64,i==self.hero and "plate_active" or "plate_dark",function()
-            self.hero=index
-            show_hangar(self)
-        end)
+        local selected=i==self.hero
+        if selected then
+            menu_plate(self,x,381,64,64,"plate_active")
+        else
+            menu_plate(self,x,381,64,64,"plate_dark",function()
+                self.hero=index
+                show_hangar(self)
+            end,available and "hero_select" or "select_locked")
+        end
         local portrait=menu_image(self,x,381,52,52,"portrait_"..hero[2])
         if not available then
             gui.set_color(portrait,LOCKED)
@@ -383,7 +389,7 @@ show_hangar=function(self)
     hangar_selector(self,178,"hangar_arena_"..self.arena,"Арена",data.arena_names[self.arena],nil,function()
         self.arena=self.arena%#data.arena_names+1
         show_hangar(self)
-    end)
+    end,"arena_select")
     if can_start then
         local launch=remember(self,skin(CX,102,386,59,"ui_primary"))
         remember(self,label(CX,102,"НАЧАТЬ ВЫЛАЗКУ",22,INK))
@@ -421,7 +427,7 @@ show_intro=function(self,page,done)
     control(self,CX,224,320,52,page==3 and (done and "В бой" or "В ангар") or "Далее",function()
         if page<3 then show_intro(self,page+1,done)
         else finish_intro() end
-    end,true)
+    end,true,page<3 and "cards_shuffle" or "confirm")
     if page<3 then control(self,CX,159,320,38,"Пропустить",function()
         finish_intro()
     end,false,"panel_close") end
@@ -447,9 +453,9 @@ start=function(self)
     gui.set_enabled(self.actor,true)
 end
 
-local function upgrade_action(self,x,title,action)
+local function upgrade_action(self,x,title,action,cue)
     local node=menu_image(self,x,184,156,40,"upgrade_button")
-    if action then self.buttons[#self.buttons+1]={hit=node,action=action}
+    if action then self.buttons[#self.buttons+1]={hit=node,action=action,cue=cue}
     else gui.set_color(node,DORMANT) end
     remember(self,label(x,184,title,15,action and WHITE or MENU_DIM,"upgrade_title"))
 end
@@ -460,10 +466,11 @@ local function fitted_text(self,x,y,value,size,max_width,color,font)
     gui.set_pivot(node,gui.PIVOT_W)
 end
 
-show_level=function(self)
+show_level=function(self,opened)
     clear_menu(self)
     self.mode="level"
     self.drag=nil
+    if opened then audio.play(self.audio,"level") end
     local s=self.run
     modal_shade(self,.30)
     menu_image(self,CX,360,360,426,"upgrade_panel")
@@ -481,6 +488,8 @@ show_level=function(self)
             if run.choose(s,item,self.banish) then
                 if self.banish then audio.play(self.audio,"panel_close");self.banish=false;show_level(self)
                 else clear_menu(self);self.mode="run" end
+            else
+                audio.play(self.audio,"select_locked")
             end
         end}
         menu_image(self,106,y,74,74,inventory_art(id))
@@ -508,11 +517,11 @@ show_level=function(self)
     end
     upgrade_action(self,130,"Сменить · "..s.rerolls,s.rerolls>0 and function()
         if run.reroll(s) then self.banish=false;show_level(self) end
-    end)
+    end,"cards_shuffle")
     upgrade_action(self,302,self.banish and "Отмена" or "Исключить · "..s.banishes,s.banishes>0 and function()
         self.banish=not self.banish
         show_level(self)
-    end)
+    end,self.banish and "panel_close" or "ui")
 end
 
 local CHEST_OPEN_TIME, REEL_STOP, REWARD_TIME = .40, 1.74, 1.94
@@ -542,13 +551,13 @@ local function show_chest(self)
     self.buttons[1]={hit=hit,cue=false,action=function()
         if not scene.open then
             scene.open=true
-            audio.play(self.audio,"latch")
+            audio.play(self.audio,"chest_open")
             self.buttons={}
             gui.set_enabled(hit,false)
             gui.set_enabled(caption,false)
         elseif scene.revealed and run.claim_chest(self.run) then
             self.remainder=0
-            if self.run.mode=="level" then audio.play(self.audio,"level");show_level(self)
+            if self.run.mode=="level" then show_level(self,true)
             else audio.play(self.audio,"confirm");clear_menu(self);self.mode="run" end
         end
     end}
@@ -614,7 +623,7 @@ local function update_chest(self,dt)
     if phase>=1 then
         if not scene.stopped then audio.play(self.audio,"reel_stop");scene.stopped=true end
     elseif slot~=scene.slot then
-        audio.play(self.audio,"reel",0,1,.91+slot*.014)
+        audio.play(self.audio,"reel",0,1,.97+slot*.004)
         scene.slot=slot
     end
     for i,v in ipairs(scene.slots) do
@@ -658,7 +667,7 @@ show_pause=function(self)
         remember(self,label(CX,223,string.format("FPS %d · минимум %d",p.fps,p.lowest==math.huge and 0 or p.lowest),12,TEAL))
         remember(self,label(CX,203,"Врагов "..p.peak_enemies.." · узлов "..p.peak_nodes,12,WHITE))
     end
-    control(self,CX,168,320,48,"Завершить вылазку",function() finish(self) end)
+    control(self,CX,168,320,48,"Завершить вылазку",function() finish(self) end,false,false)
 end
 
 local SOUND_ROWS={{"master","Общая громкость"},{"effects","Звуковые эффекты"},{"ambience","Звуки окружения"}}
@@ -697,10 +706,10 @@ show_sound_settings=function(self)
             if previous==settings[key] then return end
             save_audio(self)
             redraw()
-            if previous==0 and key~="ambience" then audio.play(self.audio,"ui") end
+            audio.play(self.audio,"ui")
         end
-        control(self,86,y-10,49,40,"−",function() change(-10) end)
-        control(self,346,y-10,49,40,"+",function() change(10) end)
+        control(self,86,y-10,49,40,"−",function() change(-10) end,false,false)
+        control(self,346,y-10,49,40,"+",function() change(10) end,false,false)
         redraw()
     end
     control(self,CX,261,304,43,settings.muted and "Включить звук" or "Выключить звук",function()
@@ -708,7 +717,7 @@ show_sound_settings=function(self)
         save_audio(self)
         if not settings.muted then audio.play(self.audio,"ui") end
         show_sound_settings(self)
-    end)
+    end,false,false)
     control(self,CX,192,304,50,"Назад",function()
         if self.run then show_pause(self) else show_hangar(self) end
     end,true,"panel_close")
@@ -735,7 +744,9 @@ show_build=function(self,selected)
             if id then
                 local item=id
                 local rank=id<=8 and s.weapon[id] or s.artifact[id-8]
-                local hit=control(self,x,y,192,54,"",function() show_build(self,item) end)
+                local hit=control(self,x,y,192,54,"",function()
+                    if item~=current then show_build(self,item) end
+                end,false,item~=current and "hero_select")
                 if item==current then gui.set_color(hit,vmath.vector4(0.82,1,0.94,1)) end
                 remember(self,item_sprite(x-77,y,28,id,id<=8 and s.evolved[id]))
                 remember(self,label(x+15,y+8,data.weapons[id] or data.artifacts[id-8],11,WHITE))
@@ -782,7 +793,7 @@ finish=function(self)
         remember(self,label(239,y,data.weapons[entry[1]].." · "..math.floor(entry[2]).." урона",13,WHITE))
     end
     control(self,CX,272,320,52,"Повторить",function() start(self) end,true)
-    control(self,CX,210,320,48,"В ангар",function() show_hangar(self) end)
+    control(self,CX,210,320,48,"В ангар",function() show_hangar(self) end,false,"panel_close")
 end
 
 local function update_window_layout(self)
@@ -1858,7 +1869,7 @@ function update(self,dt)
                 audio.play(self.audio,"coupling")
             end
             self.remainder=self.remainder-STEP
-            if self.run.mode=="level" then audio.play(self.audio,"level");show_level(self)
+            if self.run.mode=="level" then show_level(self,true)
             elseif self.run.mode=="chest" then show_chest(self)
             elseif self.run.mode=="ended" then finish(self) end
         end

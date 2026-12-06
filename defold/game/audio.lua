@@ -3,11 +3,12 @@ local weapons={"rivet","coil","flame","steam","disk","rail","pendulum","acid"}
 local arenas={"dock","alley","express","bastion"}
 local bosses={"boss_dock","boss_alley","boss_train","boss_bastion"}
 local cues={
-    ui={.30,.055}, confirm={.41,.08}, panel_open={.36,.10}, panel_close={.33,.10},
-    xp={.23,.14}, artifact={.57,.14}, repair={.53,.20}, magnet={.52,.20}, chill={.51,.20},
-    chest_found={.58,.18}, latch={.53,.16}, gate={.52,.1}, shut={.47,.1},
-    reel={.26,.055}, reel_stop={.48,.1}, level={.62,.24}, reward={.62,.22},
-    evolution={.68,.22}, victory={.68,.3}, defeat={.61,.3},
+    ui={.27,.07}, confirm={.40,.12}, panel_open={.35,.14}, panel_close={.31,.10},
+    hero_select={.31,.09}, arena_select={.31,.10}, select_locked={.25,.12}, cards_shuffle={.34,.12},
+    xp={.23,.14}, artifact={.44,.14}, repair={.53,.20}, magnet={.52,.20}, chill={.51,.20},
+    chest_found={.40,.18}, chest_open={.45,.18}, latch={.53,.16}, gate={.52,.1}, shut={.47,.1},
+    reel={.20,.07}, reel_stop={.35,.12}, level={.46,.24}, reward={.43,.22},
+    evolution={.47,.22}, victory={.47,.3}, defeat={.42,.3},
     rivet={.36,.14}, coil={.43,.18}, flame={.43,.22}, steam={.45,.22},
     disk={.35,.18}, rail={.54,.25}, pendulum={.48,.25}, acid={.41,.23},
     hurt={.81,.24}, coupling={.44,.42},
@@ -16,8 +17,8 @@ local cues={
     boss_dock={.78,1}, boss_alley={.78,1}, boss_train={.82,1}, boss_bastion={.81,1},
 }
 local ambients={night=.26,factory=.33,interior=.31,hangar=.29,dock=.32,alley=.33,express=.30,bastion=.31}
-local accents={level=true,reward=true,evolution=true,chest_found=true,victory=true,defeat=true,
-    boss_dock=true,boss_alley=true,boss_train=true,boss_bastion=true}
+local selector_cues={ui=true,hero_select=true,arena_select=true,select_locked=true,cards_shuffle=true}
+local selector_speeds={1,.975,1.022,.991}
 local url={}
 for name in pairs(cues) do url[name]="/audio#"..name end
 for name in pairs(ambients) do url[name]="/audio#"..name end
@@ -47,10 +48,16 @@ function M.play(mix,name,pan,gain,speed)
     if not mix.focused or mix.settings.muted or mix.settings.master==0 or mix.settings.effects==0 then return end
     local def=cues[name]
     if mix.clock<(mix.next[name] or 0) then return end
+    if selector_cues[name] then
+        if mix.clock<(mix.next_selection or 0) then return end
+        mix.next_selection=mix.clock+.075
+        mix.selection=(mix.selection or 0)%#selector_speeds+1
+        speed=selector_speeds[mix.selection]
+    end
     mix.next[name]=mix.clock+def[2]
     local volume=def[1]*(gain or 1)
     sound.play(url[def[3] or name],{gain=volume,pan=pan or 0,speed=speed or 1})
-    if accents[name] or volume>=.52 then mix.duck_until=mix.clock+.55 end
+    if volume>=.52 then mix.duck_until=mix.clock+.55 end
 end
 
 function M.battle(mix,state,kind,value,x,y)
