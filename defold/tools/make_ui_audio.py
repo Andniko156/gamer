@@ -71,10 +71,7 @@ def render_interface(out):
     cue("select_locked", .090, .37, (
         ("catch", 0, 1, 1.23, "felt"),
     ))
-    cue("cards_shuffle", .207, .53, (
-        ("paper", 0, .70, 1.25, "paper"), ("card", .054, .87, 1.16, "felt"),
-        ("release", .112, .34, .90, "felt"),
-    ))
+    cue("cards_shuffle", .080, .40, (("release", 0, 1, 1.08, "felt"),))
     cue("level", .310, .59, (
         ("rail", 0, .85, .91, "felt"), ("card", .043, .71, 1.02, "paper"),
         ("bronze", .106, .53, .88, "body"), ("seat", .145, .30, .88, "body"),
